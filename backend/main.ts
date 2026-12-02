@@ -59,7 +59,7 @@ import {
 } from "./stargazers.js";
 import { TrustedByStore } from "./trusted-by.js";
 import { githubIpRanges } from "./github-ip-ranges.js";
-import { createRepoPageHandler } from "./repo-page.js";
+import { createRepoPageHandler, repoPageUrl } from "./repo-page.js";
 import { SITE_URL } from "../shared/common/config.js";
 
 const FRONTEND_DIR = process.env.FRONTEND_DIR || "/app/www";
@@ -481,7 +481,7 @@ const startServer = async () => {
     const cachedSvg = svgCache.get(svgCacheKey);
     if (cachedSvg) {
       recordCacheHit("svgChart");
-      return c.body(cachedSvg, 200, SVG_HEADERS);
+      return c.body(cachedSvg.body, 200, cachedSvg.headers);
     }
     recordCacheMiss("svgChart");
 
@@ -569,9 +569,12 @@ const startServer = async () => {
 
     const svgContent = fixJsdomSvgCasing(svg.outerHTML);
     const optimized = optimize(svgContent, { multipass: true }).data;
-    svgCache.set(svgCacheKey, optimized);
+    const headers = indexHtml !== null && repos.length === 1
+      ? { ...SVG_HEADERS, Link: `<${repoPageUrl(SITE_URL, repoData[0].repo)}>; rel="canonical"` }
+      : SVG_HEADERS;
+    svgCache.set(svgCacheKey, { body: optimized, headers });
 
-    return c.body(optimized, 200, SVG_HEADERS);
+    return c.body(optimized, 200, headers);
   });
 
   // Add repository-specific HTML before the generic static-file fallback.

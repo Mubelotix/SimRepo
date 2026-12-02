@@ -12,6 +12,11 @@ interface RepoData {
   logoUrl: string;
 }
 
+interface SvgChart {
+  body: string;
+  headers: Record<string, string>;
+}
+
 // --- Hit/miss counters ---
 
 type CacheName = "starData" | "svgChart";
@@ -39,7 +44,7 @@ function formatBytes(bytes: number): string {
   return `${value.toFixed(1)} ${units[i]}`;
 }
 
-function cacheStats(name: CacheName, c: LRUCache<string, RepoData> | LRUCache<string, string>) {
+function cacheStats(name: CacheName, c: LRUCache<string, RepoData> | LRUCache<string, SvgChart>) {
   const { hits, misses } = counters[name];
   const total = hits + misses;
   return {
@@ -71,10 +76,10 @@ const cache = new LRUCache<string, RepoData>({
 });
 
 // Cache for rendered chart SVGs, keyed by normalized query string.
-export const svgCache = new LRUCache<string, string>({
+export const svgCache = new LRUCache<string, SvgChart>({
   max: 2000,
   maxSize: 400 * 1024 * 1024,
-  sizeCalculation: (value: string) => Buffer.byteLength(value),
+  sizeCalculation: ({ body, headers }) => Buffer.byteLength(body) + Buffer.byteLength(headers.Link ?? ""),
   ttl: TTL_24H,
   updateAgeOnGet: false,
 });

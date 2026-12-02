@@ -36,6 +36,10 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
 }[char]!));
 const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
+export function repoPageUrl(siteUrl: string, repo: string): string {
+  return `${siteUrl.replace(/\/$/, "")}/${repo.split("/").map(encodeURIComponent).join("/")}`;
+}
+
 /** Prepare the static template once. No DOM parsing or page cache per request. */
 export function createRepoPageRenderer(html: string, siteUrl: string) {
   const dom = new JSDOM(html);
@@ -61,7 +65,7 @@ export function createRepoPageRenderer(html: string, siteUrl: string) {
     const values: Record<string, string> = {
       __REPO_TITLE__: escapeHtml(`${summary.repo} - GitHub Star History`),
       __REPO_DESCRIPTION__: escapeHtml(summary.description),
-      __REPO_URL__: escapeHtml(`${siteUrl.replace(/\/$/, "")}/${summary.repo.split("/").map(encodeURIComponent).join("/")}`),
+      __REPO_URL__: escapeHtml(repoPageUrl(siteUrl, summary.repo)),
       __REPO_SUMMARY__: scriptJson(summary),
     };
     return parts.map((part, index) => index % 2 ? values[part] : part).join("");
