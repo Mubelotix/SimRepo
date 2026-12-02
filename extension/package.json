@@ -1,17 +1,17 @@
 {
     "private": true,
     "scripts": {
-        "build": "rm -rf distribution; NODE_NO_WARNINGS=1 parcel build --no-scope-hoist --no-cache",
-        "build:chrome": "rm -rf distribution; rm chrome.zip; NODE_NO_WARNINGS=1 parcel build --no-optimize --no-content-hash --no-source-maps --no-scope-hoist --no-cache --detailed-report 0 && jq 'del(.background.scripts)' distribution/manifest.json > distribution/manifest.tmp.json && mv distribution/manifest.tmp.json distribution/manifest.json && cd distribution && zip -r ../chrome.zip .",
-        "build:firefox": "rm -rf distribution; rm firefox.zip; NODE_NO_WARNINGS=1 parcel build --no-scope-hoist --no-source-maps && jq 'del(.background.service_worker)' distribution/manifest.json > distribution/manifest.tmp.json && mv distribution/manifest.tmp.json distribution/manifest.json && cd distribution && zip -r ../firefox.zip .",
-        "build:edge": "rm -rf distribution; rm edge.zip; NODE_NO_WARNINGS=1 parcel build --no-scope-hoist --no-source-maps && jq '.content_scripts |= map(del(.js | select(type == \"array\" and length == 0)) | del(.css | select(type == \"array\" and length == 0))) | del(.css | select(type == \"array\" and length == 0)) | del(.js | select(type == \"array\" and length == 0)) | del(.background.scripts)' distribution/manifest.json > distribution/manifest.tmp.json && mv distribution/manifest.tmp.json distribution/manifest.json && cd distribution && zip -r ../edge.zip .",
+        "build": "rm -rf distribution && parcel build",
+        "build:chrome": "rm -f chrome.zip && npm run build -- --no-optimize --no-content-hash --no-source-maps && jq 'del(.background.scripts)' distribution/manifest.json > distribution/manifest.tmp.json && mv distribution/manifest.tmp.json distribution/manifest.json && cd distribution && zip -r ../chrome.zip .",
+        "build:firefox": "rm -f firefox.zip && npm run build -- --no-source-maps && jq 'del(.background.service_worker)' distribution/manifest.json > distribution/manifest.tmp.json && mv distribution/manifest.tmp.json distribution/manifest.json && cd distribution && zip -r ../firefox.zip .",
+        "build:edge": "rm -f edge.zip && npm run build -- --no-source-maps && jq '.content_scripts |= map(del(.js | select(type == \"array\" and length == 0)) | del(.css | select(type == \"array\" and length == 0))) | del(.css | select(type == \"array\" and length == 0)) | del(.js | select(type == \"array\" and length == 0)) | del(.background.scripts)' distribution/manifest.json > distribution/manifest.tmp.json && mv distribution/manifest.tmp.json distribution/manifest.json && cd distribution && zip -r ../edge.zip .",
         "lint": "run-p lint:*",
         "lint-fix": "run-p 'lint:* -- --fix'",
         "lint:css": "stylelint source/**/*.css",
         "lint:js": "eslint source/**/*.js",
         "test:unit": "node --test test/*.test.cjs",
-        "test": "run-p lint:* test:unit build",
-        "watch": "NODE_NO_WARNINGS=1 parcel watch --no-hmr"
+        "test": "run-p lint:* test:unit build && node --test test/build-smoke.cjs",
+        "watch": "nodemon --watch source --watch ../frontend/public/assets --watch .parcelrc --watch parcel-manifest.mjs --watch package.json --ext js,mjs,json,css,html,png,parcelrc --exec 'npm run build -- --no-optimize --no-content-hash'"
     },
     "browserslist": [
         "last 1 Chrome version",
@@ -40,27 +40,21 @@
     "devDependencies": {
         "@eslint/eslintrc": "^3.3.7",
         "@eslint/js": "^9.39.5",
-        "@parcel/config-webextension": "2.16.4",
-        "@parcel/resolver-default": "2.16.4",
+        "@parcel/plugin": "3.0.0-alpha.5",
         "buffer": "^6.0.3",
         "eslint": "^9.39.5",
         "globals": "^16.5.0",
+        "nodemon": "3.1.11",
         "npm-run-all2": "^7.0.2",
-        "parcel": "2.16.4",
+        "parcel": "3.0.0-alpha.5",
         "process": "^0.11.10",
         "stylelint": "^16.26.1",
         "stylelint-config-prettier": "^9.0.5",
         "stylelint-config-standard": "^38.0.0"
     },
-    "@parcel/resolver-default": {
-        "packageExports": true
-    },
-    "@parcel/bundler-default": {
-        "disableSharedBundles": true
-    },
+    "source": "source/manifest.json",
     "targets": {
         "default": {
-            "source": "source/manifest.json",
             "distDir": "./distribution"
         }
     },

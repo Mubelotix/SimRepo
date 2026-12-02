@@ -1,3 +1,24 @@
 {
-	"extends": "@parcel/config-webextension"
+    "extends": "@parcel/config-default",
+    "transformers": {
+        "source/manifest.json": ["./parcel-manifest.mjs"]
+    },
+    "bundler": {
+        "plugin": "@parcel/bundler-default",
+        // Fold shared code into the classic scripts. This runs only with `parcel build`, even without minification.
+        "config": { "minBundleSize": 100000 }
+    },
+    "namers": [{
+        "plugin": "@parcel/namer-default",
+        "config": {
+            "rules": {
+                "source/manifest.json": "manifest.json",
+                "source/content.js": "content.js",
+                "source/content.css": "content.css",
+                "source/background.js": "background.js",
+                "source/options.html": "options.html",
+                "../frontend/public/assets/logo-icon-*.png": "logo-icon-$1.png"
+            }
+        }
+    }]
 }
